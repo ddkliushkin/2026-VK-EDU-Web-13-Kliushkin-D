@@ -23,13 +23,67 @@ services:
       - media_volume:/app/media
     env_file:
       - .env.docker
+    networks:
+      - voprosik_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - voprosik_net
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks: [voprosik_net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  celery:
+    build: .
+    command: celery -A application worker --loglevel=info
+    env_file: [.env.docker]
+    volumes: [".:/app"]
+    networks: [voprosik_net]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  celerybeat:
+    build: .
+    command: celery -A application beat --loglevel=info
+    env_file: [.env.docker]
+    volumes: [".:/app"]
+    networks: [voprosik_net]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  centrifugo:
+    image: centrifugo/centrifugo:v5
+    command: centrifugo -c /centrifugo/config.json
+    env_file: [.env.docker]
+    volumes: ["./centrifugo.json:/centrifugo/config.json:ro"]
+    ports: ["127.0.0.1:8001:8000"]
+    networks: [voprosik_net]
+
+  maildev:
+    image: maildev/maildev:2.2.1
+    ports: ["127.0.0.1:1080:1080", "127.0.0.1:1025:1025"]
+    networks: [voprosik_net]
 
 volumes:
+  redis_data:
   postgres_data:
   media_volume:
 
