@@ -7,17 +7,29 @@
 ## Структура проекта
 
 ```text
-├── application/            # Настройки Django-проекта (settings.py, urls.py)
-├── core/                   # Пользователи (профиль, формы авторизации/профиля, base-шаблон, статика и main.js)
-├── questions/              # Q&A (модели, менеджеры, формы, админка, команда fill_db, вьюхи, AJAX, пагинация)
-├── public/                 # Статическая верстка из ДЗ-1
-├── manage.py               # Скрипт управления Django
-├── requirements.txt        # Зависимости Python
-├── Dockerfile              # Конфигурация Docker-образа
-├── docker-compose.yml      # Запуск Django и PostgreSQL через Docker Compose
-├── .env.example            # Пример переменных окружения
-├── .gitignore              # Исключения для Git
-└── README.md               # Документация проекта
+├── application/                 # Настройки Django, маршруты, WSGI, ASGI и Celery
+├── core/                        # Пользователи, профили, общие шаблоны и статика
+├── questions/                   # Вопросы, ответы, теги, поиск, задачи и fill_db
+├── public/                      # Статическая вёрстка из ДЗ-1
+├── benchmark/                   # Нагрузочное тестирование
+│   ├── run.sh                   # Скрипт пяти тестов Apache Benchmark
+│   ├── results/                 # Сохранённые результаты измерений
+│   └── README.md                # Анализ результатов и выводы
+├── manage.py                    # Управление Django
+├── simple_wsgi.py               # Самостоятельное WSGI-приложение без Django
+├── gunicorn.conf.py             # Конфигурация Gunicorn для Django
+├── gunicorn.wsgi.conf.py        # Конфигурация отдельного WSGI-приложения
+├── nginx.conf                   # Статика, gzip, проксирование и proxy_cache
+├── centrifugo.json              # Конфигурация Centrifugo
+├── requirements.txt             # Зависимости Python
+├── Dockerfile                   # Сборка образа Python-приложений
+├── docker-compose.yml           # Запуск всех сервисов проекта
+├── docker-compose.local-db.yml  # Дополнительная конфигурация локального запуска
+├── .env.example                 # Пример переменных окружения
+├── .env.docker.example          # Пример окружения для Docker
+├── .dockerignore                # Исключения при сборке Docker-образа
+├── .gitignore                   # Исключения для Git
+└── README.md                    # Документация проекта
 ```
 
 ## Запуск проекта через Docker
