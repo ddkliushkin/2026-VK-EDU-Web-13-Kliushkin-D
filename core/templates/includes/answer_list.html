@@ -1,0 +1,8 @@
+{% for answer in page_obj %}
+    {% include 'includes/answer_card.html' %}
+{% empty %}
+    <div class="alert alert-info">Пока нет ни одного ответа к этому вопросу.</div>
+{% endfor %}
+
+{% include 'includes/paginator.html' %}
+

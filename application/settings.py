@@ -17,6 +17,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
     'core',
     'questions',
 ]
@@ -97,3 +98,41 @@ if DEBUG:
     INSTALLED_APPS += ['debug_toolbar']
     MIDDLEWARE.insert(0, 'debug_toolbar.middleware.DebugToolbarMiddleware')
     INTERNAL_IPS = ['127.0.0.1', 'localhost']
+
+REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
+REDIS_PORT = os.getenv('REDIS_PORT', '6379')
+REDIS_CACHE_DB = os.getenv('REDIS_CACHE_DB', '0')
+REDIS_BROKER_DB = os.getenv('REDIS_BROKER_DB', '1')
+REDIS_BEAT_DB = os.getenv('REDIS_BEAT_DB', '2')
+REDIS_RESULT_DB = os.getenv('REDIS_RESULT_DB', '3')
+
+def redis_url(db):
+    return f'redis://{REDIS_HOST}:{REDIS_PORT}/{db}'
+
+CACHES = {'default': {
+    'BACKEND': 'django_redis.cache.RedisCache',
+    'LOCATION': redis_url(REDIS_CACHE_DB),
+    'OPTIONS': {'CLIENT_CLASS': 'django_redis.client.DefaultClient'},
+    'TIMEOUT': 600,
+}}
+CELERY_BROKER_URL = redis_url(REDIS_BROKER_DB)
+CELERY_RESULT_BACKEND = redis_url(REDIS_RESULT_DB)
+CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+CELERY_REDBEAT_REDIS_URL = redis_url(REDIS_BEAT_DB)
+CELERY_BEAT_SCHEDULE = {
+    'popular-tags': {'task': 'questions.tasks.refresh_popular_tags', 'schedule': 300.0},
+    'best-members': {'task': 'questions.tasks.refresh_best_members', 'schedule': 300.0},
+}
+CENTRIFUGO_API_URL = os.getenv('CENTRIFUGO_API_URL', 'http://localhost:8001/api')
+CENTRIFUGO_WS_URL = os.getenv('CENTRIFUGO_WS_URL', 'ws://localhost:8001/connection/websocket')
+CENTRIFUGO_API_KEY = os.getenv('CENTRIFUGO_API_KEY', 'local-api-key-change-me')
+CENTRIFUGO_TOKEN_SECRET = os.getenv('CENTRIFUGO_TOKEN_HMAC_SECRET_KEY', 'local-token-secret-change-me')
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '1025'))
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False') == 'True'
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@voprosik.local')
+SITE_URL = os.getenv('SITE_URL', 'http://localhost:8000').rstrip('/')

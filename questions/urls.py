@@ -2,6 +2,9 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('search/suggestions/', views.search_suggestions, name='search_suggestions'),
+    path('realtime/token/', views.realtime_token, name='realtime_token'),
+    path('question/<int:question_id>/answers/', views.answer_list, name='answer_list'),
     path('', views.index, name='index'),
     path('hot/', views.hot, name='hot'),
     path('tag/<str:tag_name>/', views.tag, name='tag'),

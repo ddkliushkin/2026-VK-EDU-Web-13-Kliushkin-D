@@ -13,7 +13,7 @@
     <h2 class="h5 mb-3">Лучшие участники</h2>
     <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
         {% for member in best_members %}
-            <li><a href="{% url 'profile' %}" class="text-decoration-none">{{ member.username }}</a></li>
+            <li>{{ member.username }}</li>
         {% empty %}
             <li class="text-muted small">Участников пока нет.</li>
         {% endfor %}

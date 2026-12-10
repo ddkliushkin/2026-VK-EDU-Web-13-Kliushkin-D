@@ -1,3 +1,13 @@
+import time
+import re
+import jwt
+from django.conf import settings
+from django.db import transaction
+from django.contrib.postgres.search import SearchVector, SearchQuery, SearchRank
+from django.views.decorators.http import require_GET
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.template.loader import render_to_string
+from .tasks import publish_answer, notify_question_author
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
@@ -42,6 +52,7 @@ def tag(request, tag_name):
     return render(request, 'questions/tag.html', {'tag_name': tag_obj.name, 'page_obj': page_obj})
 
 
+@ensure_csrf_cookie
 def question(request, question_id):
     question_obj = get_object_or_404(Question.objects.with_details(), pk=question_id)
     form = AnswerForm(request.POST or None)
@@ -51,6 +62,8 @@ def question(request, question_id):
             return redirect(f"{reverse('login')}?next={request.path}")
         if form.is_valid():
             answer = form.save(question=question_obj, author=request.user)
+            transaction.on_commit(lambda: publish_answer.delay(question_id, answer.id))
+            transaction.on_commit(lambda: notify_question_author.delay(answer.id))
             answer_ids = list(Answer.objects.for_question(question_obj).values_list('id', flat=True))
             position = answer_ids.index(answer.id)
             page_num = position // ANSWERS_PER_PAGE + 1
@@ -66,6 +79,8 @@ def question(request, question_id):
         'question': question_obj,
         'page_obj': page_obj,
         'form': form,
+        'centrifugo_url': settings.CENTRIFUGO_WS_URL,
+        'centrifugo_token': connection_token(request),
     })
 
 
@@ -140,3 +155,35 @@ def mark_correct(request, question_id):
 
     answer = form.save()
     return JsonResponse({'answer_id': answer.id, 'is_correct': answer.is_correct})
+
+
+def connection_token(request):
+    return jwt.encode({'sub': str(request.user.pk) if request.user.is_authenticated else '',
+                       'exp': int(time.time()) + 3600}, settings.CENTRIFUGO_TOKEN_SECRET, algorithm='HS256')
+
+
+@require_GET
+def realtime_token(request):
+    return JsonResponse({'token': connection_token(request)})
+
+
+@require_GET
+def answer_list(request, question_id):
+    question_obj = get_object_or_404(Question, pk=question_id)
+    page_obj = paginate(Answer.objects.for_question(question_obj), request, per_page=ANSWERS_PER_PAGE)
+    _attach_user_votes(page_obj, request.user, AnswerLike, 'answer')
+    html = render_to_string('includes/answer_list.html', {'question': question_obj, 'page_obj': page_obj}, request=request)
+    return JsonResponse({'html': html, 'count': page_obj.paginator.count})
+
+
+@require_GET
+def search_suggestions(request):
+    text = request.GET.get('q', '').strip()[:120]
+    words = re.findall(r'[^\W_]+', text, flags=re.UNICODE)[:12]
+    if len(text) < 2 or not words:
+        return JsonResponse({'results': []})
+    query = SearchQuery(' & '.join(word + ':*' for word in words), config='simple', search_type='raw')
+    vector = SearchVector('title', 'text', config='simple')
+    matches = (Question.objects.annotate(search=vector).filter(search=query)
+               .annotate(rank=SearchRank(vector, query)).order_by('-rank', '-id')[:10])
+    return JsonResponse({'results': [{'title': q.title, 'url': q.get_absolute_url()} for q in matches]})

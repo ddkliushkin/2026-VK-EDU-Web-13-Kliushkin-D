@@ -34,7 +34,7 @@
                 </div>
                 <p class="card-text mb-3">{{ question.text }}</p>
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
-                    <span class="fw-semibold text-secondary">Всего ответов: {{ page_obj.paginator.count }}</span>
+                    <span class="fw-semibold text-secondary" id="answer-count">Всего ответов: {{ page_obj.paginator.count }}</span>
                     <div class="d-flex flex-wrap align-items-center gap-1">
                         <span class="text-muted small me-1">Теги:</span>
                         {% for t in question.tags.all %}
@@ -51,13 +51,9 @@
 
 <h2 class="h5 mb-3" id="answers">Ответы ({{ page_obj.paginator.count }})</h2>
 
-{% for answer in page_obj %}
-    {% include 'includes/answer_card.html' %}
-{% empty %}
-    <div class="alert alert-info">Пока нет ни одного ответа к этому вопросу.</div>
-{% endfor %}
-
-{% include 'includes/paginator.html' %}
+<div id="live-answers" data-page="{{ page_obj.number }}" data-url="{% url 'answer_list' question.id %}" data-channel="questions:{{ question.id }}" data-ws="{{ centrifugo_url }}" data-token="{{ centrifugo_token }}" data-token-url="{% url 'realtime_token' %}">
+    {% include 'includes/answer_list.html' %}
+</div>
 
 <hr class="my-4">
 
@@ -89,4 +85,8 @@
         {% endif %}
     </div>
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/centrifuge@5.2.2/dist/centrifuge.js"></script>
+<script src="{% static 'core/js/realtime.js' %}"></script>
 {% endblock %}

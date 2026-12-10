@@ -1,4 +1,6 @@
 from django.db import models
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector
 from django.db.models import Count, OuterRef, Subquery, IntegerField
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import User
@@ -83,6 +85,7 @@ class Question(models.Model):
     objects = QuestionManager()
 
     class Meta:
+        indexes = [GinIndex(SearchVector('title', 'text', config='simple'), name='question_search_gin')]
         verbose_name = 'Вопрос'
         verbose_name_plural = 'Вопросы'
         ordering = ['-created_at']
