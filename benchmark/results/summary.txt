@@ -1,0 +1,2 @@
+nginx static / Gunicorn dynamic: 0.91x
+proxy cache / no cache: 1.18x

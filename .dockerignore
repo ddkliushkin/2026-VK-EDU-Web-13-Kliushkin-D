@@ -1,0 +1,12 @@
+.git
+.venv/
+venv/
+.idea/
+.vscode/
+**/__pycache__/
+*.pyc
+*.log
+.env*
+media/
+static/
+benchmark/results/

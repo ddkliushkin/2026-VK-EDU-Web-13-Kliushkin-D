@@ -16,3 +16,4 @@ requests>=2.32,<3
 PyJWT>=2.10,<3
 python-dateutil>=2.9,<3
 packaging
+gunicorn>=23,<24; platform_system != "Windows"
